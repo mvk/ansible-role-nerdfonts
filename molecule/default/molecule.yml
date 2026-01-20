@@ -8,7 +8,7 @@ driver:
 platforms:
   - name: instance
     image: geerlingguy/docker-ubuntu1804-ansible:latest
-    command: ${MOLECULE_DOCKER_COMMAND:-""}
+    engine: ${MOLECULE_DOCKER_COMMAND:-"docker"}
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
     privileged: true

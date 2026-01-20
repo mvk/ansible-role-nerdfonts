@@ -8,10 +8,18 @@ nf_user: ""
 # On macOS systems, it should usually be "staff".
 # nf_group: ""
 # Font installation directory for Linux.
-nf_linux_fonts_dir: "/home/{{ nf_user }}/.local/share/fonts/NerdFonts"
+nf_linux_fonts_dir: "{{ ansible_facts['user_dir'] }}/.local/share/fonts/NerdFonts"
 # Font installation directory for macOS.
-nf_macos_fonts_dir: "/Users/{{ nf_user }}/Library/Fonts"
+nf_macos_fonts_dir: "{{ ansible_facts['user_dir'] }}/Library/Fonts"
+# Font github repository
+nf_repo_url: "https://github.com/ryanoasis/nerd-fonts"
+# Font github repository branch
+nf_branch: "master"
+# Font repository subdirectory containing the patched fonts
+nf_prefix: "patched-fonts"
 # The base URL for downloading raw files from the original Nerd Fonts repo.
-nf_github_raw_patched_fonts: "https://github.com/ryanoasis/nerd-fonts/raw/master/patched-fonts"
-# A list of paths relative to nf_github_raw_patched_fonts.
+nf_raw_fonts: "{{ nf_repo_url }}/raw/{{ nf_branch }}/{{ nf_prefix }}"
+# A list of paths relative to nf_raw_fonts.
 nf_single_fonts: []
+# A list of font dir paths relative to nf_raw_fonts.
+nf_full_fonts: []

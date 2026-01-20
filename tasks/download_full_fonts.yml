@@ -1,0 +1,81 @@
+---
+# full-font download tasks for ansible-role-nerdfonts
+# - name: Set variables for full font download
+#   set_fact:
+#     font_repo_url: "
+#     font_repo_url: "{{ nf_raw_fonts }}/{{ font | regex_replace(' ', '%20') }}"
+# nf_repo_url: "https://github.com/ryanoasis/nerd-fonts"
+# nf_branch: "master"
+- name: Create a temporary directory for the font
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: "ansible-font-"
+  register: temp_dir
+
+- name: Initialize a git repository and set up sparse checkout
+  vars:
+    prefix: "{{ nf_prefix.rstrip('/') }}"
+    pull_list: "{{ (nf_full_fonts + nf_single_fonts) | map('regex_replace', '^', prefix ~ '/') | default([]) | list }}"
+  when:
+    - temp_dir.path | default("") | length > 0
+  block:
+    - name: Lazy setup git repository
+      ansible.builtin.shell: |
+        set -o pipefail
+        git_repo=0
+        git_remote=0
+        git_sco=0
+        git_sco_path=0
+        changed_status() {
+          name="${1}"
+          value="${2:-"0"}"
+          if [[ "${value}" -eq 1 ]]; then
+            echo "CHANGED: ${name}=${value}"
+          fi
+        }
+        if [[ ! -d .git ]]; then git init; git_repo=1; fi
+        changed_status "git_repo" "${git_repo}"
+        if [[ "$(git remote get-url origin || "")" != "{{ nf_repo_url }}" ]]; then git remote add origin "{{ nf_repo_url }}"; git_remote=1; fi
+        changed_status "git_remote" "${git_remote}"
+        if [[ "$(git config core.sparseCheckout || "")" != "true" ]]; then git config core.sparseCheckout true; git_sco=1; fi
+        changed_status "git_sco" "${git_sco}"
+        checksum="$( command -v sha256sum >/dev/null 2>&1 && echo "sha256sum" || echo "shasum -a 256" )"
+        echo "Using checksum command: ${checksum}"
+        curr_checksum="$( echo "" | ${checksum} | awk '{print $1}' )"
+        sco_path=".git/info/sparse-checkout"
+        if [[ -f "${sco_path}" ]]; then curr_checksum="$( ${checksum} "${sco_path}" | awk '{print $1}' )"; fi
+        new_checksum="$( echo "{{ pull_list | default([""]) | join('\n') }}" | ${checksum} | awk '{print $1}' )"
+        if [[ "${curr_checksum}" != "${new_checksum}" ]]; then echo -e "{{ pull_list | join('\n') }}\n" > "${sco_path}"; git_sco_path=1; fi
+        changed_status "git_sco_path" "${git_sco_path}"
+        git fetch --depth=1 origin "{{ nf_branch }}" && git reset --hard "origin/{{ nf_branch }}"
+      args:
+        chdir: "{{ temp_dir.path }}"
+      register: setup_git_repo
+      changed_when:
+        - "'CHANGED:' in setup_git_repo.stdout"
+
+    - name: Ensure destination directory for fonts
+      ansible.builtin.file:
+        path: "{{ nf_fonts_dir }}"
+        owner: "{{ nf_user }}"
+        group: "{{ nf_group | default(omit) }}"
+        mode: '0755'
+        state: directory
+
+    - name: Copy fonts to destination.
+      ansible.builtin.copy:
+        src: "{{ temp_dir.path }}/{{ prefix }}/"
+        dest: "{{ nf_fonts_dir }}"
+        owner: "{{ nf_user }}"
+        group: "{{ nf_group | default(omit) }}"
+        mode: "u=rwX,go=rX"
+        remote_src: true
+      when: temp_dir.path is defined
+  always:
+    - name: Clean up temporary directory
+      ansible.builtin.file:
+        path: "{{ temp_dir.path }}"
+        state: absent
+      when:
+        - temp_dir.path is defined
+        - temp_dir.path | regex_search('^/tmp/ansible-font-')

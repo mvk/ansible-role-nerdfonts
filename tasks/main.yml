@@ -1,20 +1,40 @@
 ---
 # tasks file for ansible-role-nerdfonts
 
+- name: Ensure supported system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in ['Darwin', 'RedHat', 'Debian']
+    fail_msg: "Unsupported OS family: {{ ansible_facts['os_family'] }}. Supported families are Darwin and Linux."
+
+- name: Ensure variables
+  ansible.builtin.assert:
+    that:
+      - nf_single_fonts is iterable
+      - nf_full_fonts is iterable
+    fail_msg: "nf_single_fonts and nf_full_fonts must be defined as lists."
+
 - name: Set fonts directory fact.
-  set_fact:
-    nf_fonts_dir: "{{ (ansible_facts['os_family'] == 'Darwin')|ternary(nf_macos_fonts_dir, nf_linux_fonts_dir) }}"
+  ansible.builtin.set_fact:
+    nf_fonts_dir: "{{ (ansible_facts['os_family'] == 'Darwin') | ternary(nf_macos_fonts_dir, nf_linux_fonts_dir) }}"
 
 - name: Ensure fonts directory exists.
-  file:
-    group: "{{ nf_group|default(omit) }}"
+  ansible.builtin.file:
+    group: "{{ nf_group | default(omit) }}"
     owner: "{{ nf_user }}"
     path: "{{ nf_fonts_dir }}"
     recurse: true
     state: directory
 
 - name: Download individual fonts to fonts directory.
-  include_tasks: "download_single_font.yml"
+  ansible.builtin.include_tasks: "download_single_font.yml"
   loop: "{{ nf_single_fonts }}"
   loop_control:
     loop_var: font
+  when:
+    - nf_single_fonts | default([]) | length > 0
+
+- name: Download full fonts to fonts directory
+  ansible.builtin.include_tasks: "download_full_fonts.yml"
+  when:
+    - nf_full_fonts | default([]) | length > 0

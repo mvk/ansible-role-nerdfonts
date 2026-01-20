@@ -1,0 +1,52 @@
+---
+argument_specs:
+  main:
+    short_description: Auto-generated from defaults/main.yml
+    options:
+      nf_branch:
+        description: "Git branch name (default: 'master')"
+        type: str
+        default: master
+        version_added: 1.0.0
+      nf_full_fonts:
+        description: List of nf full fonts items
+        type: list
+        default: []
+        elements: str
+        version_added: 1.0.0
+      nf_linux_fonts_dir:
+        description: "Directory path (default: '/home/{{ nf_user }}/.local/share/fonts/NerdFonts')"
+        type: path
+        default: /home/{{ nf_user }}/.local/share/fonts/NerdFonts
+        version_added: 1.0.0
+      nf_macos_fonts_dir:
+        description: "Directory path (default: '/Users/{{ nf_user }}/Library/Fonts')"
+        type: path
+        default: /Users/{{ nf_user }}/Library/Fonts
+        version_added: 1.0.0
+      nf_raw_fonts:
+        description: Configuration value for nf raw fonts
+        type: str
+        default: "{{ nf_repo_url }}/raw/{{ nf_branch }}/{{ nf_prefix }}"
+        version_added: 1.0.0
+      nf_repo_url:
+        description: "URL or web address (default: 'https://github.com/ryanoasis/nerd-fonts')"
+        type: str
+        default: https://github.com/ryanoasis/nerd-fonts
+        version_added: 1.0.0
+      nf_single_fonts:
+        description: List of nf single fonts items
+        type: list
+        default: []
+        elements: str
+        version_added: 1.0.0
+      nf_prefix:
+        description: "Directory path (default: 'patched-fonts')"
+        type: str
+        default: patched-fonts
+        version_added: 1.0.0
+      nf_user:
+        description: Username for authentication (empty by default)
+        type: str
+        default: "{{ ansible_facts['env']['USER'] | default(omit) }}"
+        version_added: 1.0.0
